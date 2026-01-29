@@ -1,0 +1,172 @@
+# GroundingCLIP with CLIP-large Configuration for Objects365 Dataset
+# ===========================================================================
+# This configuration trains with pretrained encoders but scratch detector:
+# - CLIP-large (openai/clip-vit-large-patch14): 768-dim text embeddings (pretrained)
+# - Swin-Tiny backbone: ImageNet pretrained weights
+# - GroundingDINO detector components: Trained from scratch
+# - Sentence-level CLIP processing (independent class encoding)
+# - GroundingDINOIndependent detector with direct class scores [B, Q, C]
+#
+# Adapted for Objects365 v1 (365 classes)
+# ===========================================================================
+
+_base_ = './swin-t_clip-base_scratch_1x_coco.py'
+
+# Dataset configuration for Objects365 v1
+dataset_type = 'Objects365V1Dataset'
+data_root = 'data/objects365v1/'
+backend_args = None
+
+# Training schedule - 30 epochs for Objects365 (larger dataset)
+max_epochs = 30
+train_cfg = dict(max_epochs=max_epochs, val_interval=1)
+
+# Learning rate schedule
+param_scheduler = [
+    dict(type='LinearLR', start_factor=0.001, by_epoch=False, begin=0, end=1000),
+    dict(
+        type='MultiStepLR',
+        begin=0,
+        end=max_epochs,
+        by_epoch=True,
+        milestones=[25],  # Decay at 83% of training
+        gamma=0.1)
+]
+
+# Stronger data augmentation for Objects365
+train_pipeline = [
+    dict(type='LoadImageFromFile', backend_args=backend_args),
+    dict(type='LoadAnnotations', with_bbox=True),
+    dict(type='RandomFlip', prob=0.5),
+    dict(
+        type='RandomChoice',
+        transforms=[
+            [
+                dict(
+                    type='RandomChoiceResize',
+                    scales=[(480, 1333), (512, 1333), (544, 1333), (576, 1333),
+                            (608, 1333), (640, 1333), (672, 1333), (704, 1333),
+                            (736, 1333), (768, 1333), (800, 1333)],
+                    keep_ratio=True)
+            ],
+            [
+                dict(
+                    type='RandomChoiceResize',
+                    scales=[(400, 1333), (500, 1333), (600, 1333)],
+                    keep_ratio=True),
+                dict(
+                    type='RandomCrop',
+                    crop_type='absolute_range',
+                    crop_size=(384, 600),
+                    allow_negative_crop=True),
+                dict(
+                    type='RandomChoiceResize',
+                    scales=[(480, 1333), (512, 1333), (544, 1333), (576, 1333),
+                            (608, 1333), (640, 1333), (672, 1333), (704, 1333),
+                            (736, 1333), (768, 1333), (800, 1333)],
+                    keep_ratio=True)
+            ]
+        ]),
+    dict(type='FilterAnnotations', min_gt_bbox_wh=(1e-2, 1e-2)),
+    dict(
+        type='PackDetInputs',
+        meta_keys=('img_id', 'img_path', 'ori_shape', 'img_shape',
+                   'scale_factor', 'flip', 'flip_direction', 'text',
+                   'custom_entities'))
+]
+
+test_pipeline = [
+    dict(type='LoadImageFromFile', backend_args=backend_args),
+    dict(type='Resize', scale=(1333, 800), keep_ratio=True),
+    dict(type='LoadAnnotations', with_bbox=True),
+    dict(
+        type='PackDetInputs',
+        meta_keys=('img_id', 'img_path', 'ori_shape', 'img_shape',
+                   'scale_factor', 'text', 'custom_entities'))
+]
+
+# Train dataloader for Objects365
+train_dataloader = dict(
+    _delete_=True,
+    batch_size=4,
+    num_workers=4,
+    persistent_workers=True,
+    pin_memory=True,
+    sampler=dict(type='DefaultSampler', shuffle=True),
+    batch_sampler=dict(type='AspectRatioBatchSampler'),
+    dataset=dict(
+        type=dataset_type,
+        data_root=data_root,
+        ann_file='objects365_train.json',
+        data_prefix=dict(img='train/'),
+        filter_cfg=dict(filter_empty_gt=True, min_size=32),
+        pipeline=train_pipeline,
+        return_classes=True,
+        backend_args=backend_args))
+
+# Validation dataloader
+val_dataloader = dict(
+    _delete_=True,
+    batch_size=1,
+    num_workers=2,
+    persistent_workers=True,
+    drop_last=False,
+    sampler=dict(type='DefaultSampler', shuffle=False),
+    dataset=dict(
+        type=dataset_type,
+        data_root=data_root,
+        ann_file='objects365_val.json',
+        data_prefix=dict(img='val/'),
+        test_mode=True,
+        pipeline=test_pipeline,
+        return_classes=True,
+        backend_args=backend_args))
+
+test_dataloader = val_dataloader
+
+# Evaluator
+val_evaluator = dict(
+    type='CocoMetric',
+    ann_file=data_root + 'objects365_val.json',
+    sort_categories=True,
+    metric='bbox',
+    format_only=False,
+    backend_args=backend_args)
+test_evaluator = val_evaluator
+
+# Weights & Biases logging configuration
+vis_backends = [
+    dict(type='LocalVisBackend'),
+    dict(
+        type='WandbVisBackend',
+        init_kwargs=dict(
+            project='groundingclip',
+            name='swin-t_clip-large_scratch_30ep_obj365v1',
+            config=dict(
+                architecture='GroundingCLIP',
+                backbone='swin-tiny',
+                language_model='clip-large-patch14',
+                text_encoder_dim=768,
+                processing='sentence-level-independent',
+                pretrained_backbone=True,
+                pretrained_grounding_dino=False,
+                training_mode='scratch',
+                dataset='objects365v1',
+                num_classes=365,
+                batch_size=4,
+                max_epochs=30,
+                lr_decay_milestones=[25],
+            )
+        )
+    )
+]
+
+visualizer = dict(
+    type='DetLocalVisualizer',
+    vis_backends=vis_backends,
+    name='visualizer')
+
+# Recommended training command:
+# python tools/train.py configs/groundingCLIP/swin-t_clip-large_scratch_1x_obj365.py \
+#     --work-dir work_dirs/groundingclip_obj365 \
+#     --amp

@@ -1,0 +1,191 @@
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# Translations
+*.mo
+*.pot
+
+# Django/Flask
+local_settings.py
+db.sqlite3
+instance/
+.webassets-cache
+
+# Scrapy
+.scrapy
+
+# Sphinx documentation
+docs/en/_build/
+docs/zh_cn/_build/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Environment files
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.python-version
+
+# IDE settings
+.vscode/
+.idea/
+.spyderproject
+.spyproject
+.ropeproject
+*.swp
+*.swo
+
+# macOS
+.DS_Store
+
+# mypy
+.mypy_cache/
+
+# Backup files
+*.py~
+*.sh~
+*~
+*.tmp
+*.temp
+
+# MMDetection specific
+mmdet/.mim
+docs/modelzoo_statistics.md
+
+# Model weights and checkpoints - EXCLUDE FROM GIT (but still readable)
+# Note: These files are ignored by git but remain accessible to IDE tools
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+checkpoints/
+
+# Large data files - EXCLUDE FROM GIT
+*.npy
+*.npz
+*.mat
+*.h5
+*.hdf5
+*.pickle
+*.pkl
+*.pkl.json
+
+# Compressed archives - EXCLUDE FROM GIT
+*.zip
+*.tar
+*.tar.gz
+*.tar.bz2
+*.rar
+*.7z
+
+# Media files - EXCLUDE FROM GIT (except for documentation/demo images)
+# Note: Add exceptions below if you need specific images tracked
+images/
+assets/*.jpg
+assets/*.png
+assets/*.jpeg
+assets/*.gif
+assets/*.bmp
+
+# Dataset directories - EXCLUDE FROM GIT
+data
+data/
+data/datasets/
+annotations/
+
+# Ensure mmdet source code is NEVER ignored (except cache dirs)
+!mmdet/
+!mmdet/**
+mmdet/**/__pycache__/
+mmdet/.mim/
+
+# Work directories and experiment outputs - EXCLUDE FROM GIT
+# Note: Log files inside these directories remain accessible for reading
+work_dirs
+work_dirs/
+*_work_dir*/
+outputs/
+outputs_*/
+experiments/
+*results/
+*_results/
+logs/
+log/
+runs/
+wandb/
+tf_logs/
+*/tf_logs/
+
+# Specific experiment directories
+Stanford*/
+BitVehicle*/
+CarBrandWithMultiCar/
+OD_*/
+opensetCOCO*/
+LVIS*/
+OV_Benchmark/
+
+# Analysis output directories
+distance_matrices/
+enhanced_embedding_analysis*/
+simplified_embedding_analysis/
+tsne_*/
+van_cluster_results/
+fusion_features_heatmap/
+inference_output/
+refcoco_result/
+Finedefics_token_calculate/
+grounding_dino_feature_visualization/
+
+# Screenlog files
+screenlog.*
