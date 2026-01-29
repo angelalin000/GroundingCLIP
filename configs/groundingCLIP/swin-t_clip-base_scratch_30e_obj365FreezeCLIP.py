@@ -11,7 +11,8 @@
 # ===========================================================================
 
 _base_ = './swin-t_clip-base_scratch_1x_cocoFreezeCLIP.py'
-
+# CLIP model configuration
+lang_model_name = 'openai/clip-vit-base-patch32'
 # Dataset configuration for Objects365 v1
 dataset_type = 'Objects365V1Dataset'
 data_root = 'data/objects365v1/'
@@ -22,14 +23,34 @@ max_epochs = 30
 train_cfg = dict(max_epochs=max_epochs, val_interval=1)
 
 model = dict(
+    #  backbone=dict(
+    #     with_cp=False,  # 禁用 Swin backbone 的 gradient checkpointing
+    # ),
     encoder=dict(
         num_cp=0,  # Disable fairscale checkpointing for encoder
     ),
     # Note: decoder doesn't use num_cp (no checkpoint_wrapper in GroundingDinoTransformerDecoder)
     bbox_head=dict(
         num_classes=365,
-    )
+    ),
+    type='GroundingDINOIndependent',
+    language_model=dict(
+        _delete_=True,
+        type='CLIPTextModelIndependent',
+        name=lang_model_name,
+        max_tokens=77,
+        pad_to_max=False,
+        prompt_template=None,
+        num_layers_of_embedded=1,
+        use_checkpoint=False,
+        freeze=True,
+    ),
 )
+
+# model_wrapper_cfg = dict(
+#     type='MMDistributedDataParallel',
+#     find_unused_parameters=False,  # 允許未使用的參數
+# )
 # Learning rate schedule
 param_scheduler = [
     dict(type='LinearLR', start_factor=0.001, by_epoch=False, begin=0, end=1000),

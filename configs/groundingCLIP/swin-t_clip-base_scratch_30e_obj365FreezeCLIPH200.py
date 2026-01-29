@@ -28,6 +28,20 @@ model = dict(
     # Note: decoder doesn't use num_cp (no checkpoint_wrapper in GroundingDinoTransformerDecoder)
     bbox_head=dict(
         num_classes=365,
+    ),
+     type='GroundingDINOIndependent',  # Use independent processing detector
+
+    # CLIP Text Encoder (replaces BERT)
+    language_model=dict(
+        _delete_=True,  # Remove all inherited BERT parameters
+        type='CLIPTextModelIndependent',
+        name=lang_model_name,
+        max_tokens=77,  # CLIP has fixed max of 77 tokens
+        pad_to_max=False,  # No padding needed (each class processed independently)
+        prompt_template='a photo of a {}',  # Recommended for CLIP
+        num_layers_of_embedded=1,  # Number of text embedding layers
+        use_checkpoint=False,  # Gradient checkpointing (set True to save memory)
+        freeze=True,
     )
 )
 

@@ -36,17 +36,11 @@ model = dict(
         freeze=True,
     ),
     encoder=dict(
-        layer_cfg=dict(
-            with_cp=False  # 關掉 fairscale checkpointing
-        )
+        num_cp=0,  # Disable fairscale checkpointing for encoder
     ),
-    decoder=dict(
-        layer_cfg=dict(
-            with_cp=False
-        )
-    ),
+    # Note: decoder doesn't use num_cp (no checkpoint_wrapper in GroundingDinoTransformerDecoder)
     bbox_head=dict(
-        num_classes=365,  # Objects365 has 365 classes
+        num_classes=365,
     )
 )
 
