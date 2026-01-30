@@ -23,7 +23,8 @@ train_cfg = dict(max_epochs=max_epochs, val_interval=1)
 
 model = dict(
     encoder=dict(
-        num_cp=0,  # Disable fairscale checkpointing for encoder
+        num_cp=6,
+        use_native_cp=True,
     ),
     # Note: decoder doesn't use num_cp (no checkpoint_wrapper in GroundingDinoTransformerDecoder)
     bbox_head=dict(
