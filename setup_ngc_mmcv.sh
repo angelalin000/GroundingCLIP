@@ -127,7 +127,7 @@ python -c "import nltk; nltk.download('punkt'); nltk.download('punkt_tab'); nltk
 # 7. 安裝 mmdetection
 # -----------------------------------------------------------------------------
 echo "[7/7] 安裝 mmdetection..."
-cd /mmdetection
+cd ~/mmdetection
 pip install -e . --no-deps --no-build-isolation
 
 # -----------------------------------------------------------------------------
