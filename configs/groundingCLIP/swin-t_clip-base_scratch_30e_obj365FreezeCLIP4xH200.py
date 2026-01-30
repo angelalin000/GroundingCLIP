@@ -35,8 +35,12 @@ model = dict(
         use_checkpoint=False,  # Gradient checkpointing (set True to save memory)
         freeze=True,
     ),
+    # encoder=dict(
+    #     num_cp=0,  # Disable fairscale checkpointing for encoder
+    # ),
     encoder=dict(
-        num_cp=0,  # Disable fairscale checkpointing for encoder
+        num_cp=6,
+        use_native_cp=True,
     ),
     # Note: decoder doesn't use num_cp (no checkpoint_wrapper in GroundingDinoTransformerDecoder)
     bbox_head=dict(

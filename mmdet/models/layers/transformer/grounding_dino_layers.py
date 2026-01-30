@@ -1,6 +1,8 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 import torch
 import torch.nn as nn
+import torch.utils.checkpoint as torch_checkpoint
+from functools import partial
 from mmcv.cnn import build_norm_layer
 from mmcv.cnn.bricks.transformer import FFN, MultiheadAttention
 from mmcv.ops import MultiScaleDeformableAttention
@@ -16,6 +18,7 @@ from .detr_layers import DetrTransformerEncoderLayer
 from .dino_layers import DinoTransformerDecoder
 from .utils import MLP, get_text_sine_pos_embed
 
+# Fairscale is deprecated for H200 support, use PyTorch native checkpoint instead
 try:
     from fairscale.nn.checkpoint import checkpoint_wrapper
 except Exception:
@@ -133,11 +136,22 @@ class GroundingDinoTransformerDecoderLayer(
 
 
 class GroundingDinoTransformerEncoder(DeformableDetrTransformerEncoder):
+    """GroundingDINO Transformer Encoder with gradient checkpointing support.
+    
+    Args:
+        use_native_cp: Gradient checkpointing backend selection.
+            - None (default): Auto-detect. Use fairscale if installed, else PyTorch native.
+            - True: Force PyTorch native checkpoint (recommended for H200/Hopper GPUs).
+            - False: Force fairscale checkpoint_wrapper (may not work on newer GPUs).
+    """
 
     def __init__(self, text_layer_cfg: ConfigType,
-                 fusion_layer_cfg: ConfigType, **kwargs) -> None:
+                 fusion_layer_cfg: ConfigType, 
+                 use_native_cp: bool = None,  # None=auto, True=force native, False=force fairscale
+                 **kwargs) -> None:
         self.text_layer_cfg = text_layer_cfg
         self.fusion_layer_cfg = fusion_layer_cfg
+        self._use_native_cp_config = use_native_cp  # Store original config
         super().__init__(**kwargs)
 
     def _init_layers(self) -> None:
@@ -151,20 +165,38 @@ class GroundingDinoTransformerEncoder(DeformableDetrTransformerEncoder):
             for _ in range(self.num_layers)
         ])
         self.fusion_layers = ModuleList([
-            SingleScaleBiAttentionBlock(**self.fusion_layer_cfg) # 實現雙向cross attention
+            SingleScaleBiAttentionBlock(**self.fusion_layer_cfg)  # 實現雙向cross attention
             for _ in range(self.num_layers)
         ])
         self.embed_dims = self.layers[0].embed_dims
+        
+        # Track which layers should use gradient checkpointing
+        self._cp_layer_indices = set()
+        
+        # Determine which checkpoint backend to use
+        if self._use_native_cp_config is None:
+            # Auto-detect: prefer fairscale if available, else use PyTorch native
+            self.use_native_cp = (checkpoint_wrapper is None)
+        else:
+            self.use_native_cp = self._use_native_cp_config
+        
         if self.num_cp > 0:
-            if checkpoint_wrapper is None:
+            if self.use_native_cp:
+                # Use PyTorch native checkpoint - just mark which layers to checkpoint
+                # Actual checkpointing happens in forward()
+                for i in range(self.num_cp):
+                    self._cp_layer_indices.add(i)
+                print(f"[GroundingDinoEncoder] Using PyTorch native checkpoint for {self.num_cp} layers")
+            elif checkpoint_wrapper is not None:
+                # Fairscale support (may not work on H200/Hopper GPUs)
+                for i in range(self.num_cp):
+                    self.layers[i] = checkpoint_wrapper(self.layers[i])
+                    self.fusion_layers[i] = checkpoint_wrapper(self.fusion_layers[i])
+                print(f"[GroundingDinoEncoder] Using fairscale checkpoint_wrapper for {self.num_cp} layers")
+            else:
                 raise NotImplementedError(
-                    'If you want to reduce GPU memory usage, \
-                    please install fairscale by executing the \
-                    following command: pip install fairscale.')
-            for i in range(self.num_cp):
-                self.layers[i] = checkpoint_wrapper(self.layers[i])
-                self.fusion_layers[i] = checkpoint_wrapper(
-                    self.fusion_layers[i])
+                    'Gradient checkpointing requires either PyTorch 2.0+ (use_native_cp=True) '
+                    'or fairscale package. Install fairscale: pip install fairscale')
 
     def forward(self,
                 query: Tensor,
@@ -226,13 +258,31 @@ class GroundingDinoTransformerEncoder(DeformableDetrTransformerEncoder):
 
         # main process
         for layer_id, layer in enumerate(self.layers):
+            use_cp = self.use_native_cp and layer_id in self._cp_layer_indices
+            
             if self.fusion_layers:
-                output, memory_text = self.fusion_layers[layer_id](
-                    visual_feature=output,
-                    lang_feature=memory_text,
-                    attention_mask_v=key_padding_mask,
-                    attention_mask_l=text_attention_mask,
-                )
+                if use_cp:
+                    # Use PyTorch native checkpoint for fusion layer
+                    def fusion_forward(visual_feat, lang_feat, mask_v, mask_l, fusion_layer=self.fusion_layers[layer_id]):
+                        return fusion_layer(
+                            visual_feature=visual_feat,
+                            lang_feature=lang_feat,
+                            attention_mask_v=mask_v,
+                            attention_mask_l=mask_l,
+                        )
+                    output, memory_text = torch_checkpoint.checkpoint(
+                        fusion_forward,
+                        output, memory_text, key_padding_mask, text_attention_mask,
+                        use_reentrant=False
+                    )
+                else:
+                    output, memory_text = self.fusion_layers[layer_id](
+                        visual_feature=output,
+                        lang_feature=memory_text,
+                        attention_mask_v=key_padding_mask,
+                        attention_mask_l=text_attention_mask,
+                    )
+                    
             if self.text_layers:
                 text_num_heads = self.text_layers[
                     layer_id].self_attn_cfg.num_heads
@@ -243,13 +293,32 @@ class GroundingDinoTransformerEncoder(DeformableDetrTransformerEncoder):
                         text_num_heads, 1, 1),  # note we use ~ for mask here
                     key_padding_mask=None,
                 )
-            output = layer(
-                query=output,
-                query_pos=query_pos,
-                reference_points=reference_points,
-                spatial_shapes=spatial_shapes,
-                level_start_index=level_start_index,
-                key_padding_mask=key_padding_mask)
+            
+            if use_cp:
+                # Use PyTorch native checkpoint for encoder layer
+                def encoder_forward(query, query_pos, ref_pts, shapes, start_idx, pad_mask, enc_layer=layer):
+                    return enc_layer(
+                        query=query,
+                        query_pos=query_pos,
+                        reference_points=ref_pts,
+                        spatial_shapes=shapes,
+                        level_start_index=start_idx,
+                        key_padding_mask=pad_mask
+                    )
+                output = torch_checkpoint.checkpoint(
+                    encoder_forward,
+                    output, query_pos, reference_points, spatial_shapes, level_start_index, key_padding_mask,
+                    use_reentrant=False
+                )
+            else:
+                output = layer(
+                    query=output,
+                    query_pos=query_pos,
+                    reference_points=reference_points,
+                    spatial_shapes=spatial_shapes,
+                    level_start_index=level_start_index,
+                    key_padding_mask=key_padding_mask)
+                    
         return output, memory_text
 
 
