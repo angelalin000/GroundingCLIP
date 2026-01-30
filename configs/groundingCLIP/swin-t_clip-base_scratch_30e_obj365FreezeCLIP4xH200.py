@@ -115,7 +115,7 @@ test_pipeline = [
 # Train dataloader for Objects365 (full 365 classes, shared text mode)
 train_dataloader = dict(
     _delete_=True,
-    batch_size=2,
+    batch_size=4,
     num_workers=4,
     persistent_workers=True,
     pin_memory=True,
@@ -167,7 +167,7 @@ optim_wrapper = dict(
     type='OptimWrapper',
     optimizer=dict(
         type='AdamW',
-        lr=0.0002,
+        lr=0.0003,
         weight_decay=0.0001
     ),
     clip_grad=dict(max_norm=0.1, norm_type=2),
@@ -209,7 +209,7 @@ vis_backends = [
                 training_mode='scratch-freeze-clip',
                 dataset='objects365v1',
                 num_classes=365,
-                batch_size=2,
+                batch_size=4,
                 max_epochs=30,
                 lr_decay_milestones=[19,26],
                 clip_frozen=True,
