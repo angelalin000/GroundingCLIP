@@ -16,7 +16,7 @@ _base_ = './swin-t_clip-base_scratch_1x_cocoFreezeCLIP.py'
 dataset_type = 'Objects365V1Dataset'
 data_root = 'data/objects365v1/'
 backend_args = None
-
+lang_model_name = 'openai/clip-vit-base-patch32'
 # Training schedule - 30 epochs for Objects365 (larger dataset)
 max_epochs = 30
 train_cfg = dict(max_epochs=max_epochs, val_interval=1)
@@ -171,7 +171,7 @@ optim_wrapper = dict(
         custom_keys={
             'absolute_pos_embed': dict(decay_mult=0.),
             'backbone': dict(lr_mult=0.1),
-            'language_model': dict(lr_mult=0.1),
+            'language_model': dict(lr_mult=0.0),
         }
     )
 )

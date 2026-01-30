@@ -112,7 +112,7 @@ test_pipeline = [
 # Train dataloader for Objects365 (full 365 classes, shared text mode)
 train_dataloader = dict(
     _delete_=True,
-    batch_size=10,
+    batch_size=8,
     num_workers=4,
     persistent_workers=True,
     pin_memory=True,
@@ -173,7 +173,7 @@ optim_wrapper = dict(
         custom_keys={
             'absolute_pos_embed': dict(decay_mult=0.),
             'backbone': dict(lr_mult=0.1),
-            'language_model': dict(lr_mult=0.1),
+            'language_model': dict(lr_mult=0.0),
         }
     )
 )
