@@ -163,7 +163,7 @@ optim_wrapper = dict(
     type='OptimWrapper',
     optimizer=dict(
         type='AdamW',
-        lr=0.0001,
+        lr=0.0002,
         weight_decay=0.0001
     ),
     clip_grad=dict(max_norm=0.1, norm_type=2),
