@@ -93,7 +93,7 @@ if [ -d "/tmp/mmcv_user" ]; then rm -rf /tmp/mmcv_user; fi
 git clone -b v2.1.0 --depth 1 https://github.com/open-mmlab/mmcv.git /tmp/mmcv_user
 cd /tmp/mmcv_user
 MMCV_WITH_OPS=1 FORCE_CUDA=1 pip install -e . --no-build-isolation -v
-cd /workspace
+cd /mmdetection
 
 # -----------------------------------------------------------------------------
 # 6. 安裝專案依賴
@@ -116,7 +116,7 @@ pip install "transformers==4.40.0"
 pip install "numpy==1.24.4" --force-reinstall
 
 # 其他依賴 (--no-deps 避免 lvis 升級 numpy)
-pip install nltk fairscale ftfy regex
+pip install nltk ftfy regex
 pip install lvis --no-deps
 pip install "numpy==1.24.4" --force-reinstall
 
