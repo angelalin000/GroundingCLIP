@@ -38,7 +38,7 @@ model = dict(
         name=lang_model_name,
         max_tokens=77,  # CLIP has fixed max of 77 tokens
         pad_to_max=False,  # No padding needed (each class processed independently)
-        prompt_template='a photo of a {}',  # Recommended for CLIP
+        prompt_template='{}',  # Recommended for CLIP
         num_layers_of_embedded=1,  # Number of text embedding layers
         use_checkpoint=False,  # Gradient checkpointing (set True to save memory)
         freeze=True,
@@ -112,7 +112,7 @@ test_pipeline = [
 # Train dataloader for Objects365 (full 365 classes, shared text mode)
 train_dataloader = dict(
     _delete_=True,
-    batch_size=8,
+    batch_size=10,
     num_workers=4,
     persistent_workers=True,
     pin_memory=True,
