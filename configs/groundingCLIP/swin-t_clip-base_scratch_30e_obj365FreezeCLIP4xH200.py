@@ -12,6 +12,9 @@
 
 _base_ = './swin-t_clip-base_scratch_1x_cocoFreezeCLIP.py'
 
+# Remove pretrained checkpoint loading
+load_from = None
+
 # Dataset configuration for Objects365 v1
 dataset_type = 'Objects365V1Dataset'
 data_root = 'data/objects365v1/'
