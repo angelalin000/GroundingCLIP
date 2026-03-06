@@ -283,7 +283,7 @@ class GroundingDinoTransformerEncoder(DeformableDetrTransformerEncoder):
                         attention_mask_l=text_attention_mask,
                     )
                     
-            if self.text_layers:
+            if self.text_layers and text_self_attention_masks is not None:
                 text_num_heads = self.text_layers[
                     layer_id].self_attn_cfg.num_heads
                 memory_text = self.text_layers[layer_id](

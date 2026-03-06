@@ -186,6 +186,9 @@ inference_output/
 refcoco_result/
 Finedefics_token_calculate/
 grounding_dino_feature_visualization/
-
+work_dirs_H200/
+image/
+output*/
+docs/
 # Screenlog files
 screenlog.*

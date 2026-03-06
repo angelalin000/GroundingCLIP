@@ -8,13 +8,9 @@
 # - Zero-shot transfer to LVIS (no LVIS training)
 # ===========================================================================
 
-_base_ = '../swin-t_clip-base_scratch_1x_cocoFreezeCLIP.py'
+#_base_ = '../swin-t_clip-base_scratch_1x_cocoFreezeCLIP.py'
 # _base_ = '../swin-t_clip-large_scratch_30e_obj365.py'
-
-model = dict(test_cfg=dict(
-    max_per_img=300,
-    chunked_size=40,
-))
+_base_ = '../swin-t_clip-base_scratch_30e_obj365FreezeCLIP4xH200COCOVal.py'
 
 dataset_type = 'LVISV1Dataset'
 data_root = 'data/coco/'

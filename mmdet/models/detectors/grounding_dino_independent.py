@@ -112,20 +112,13 @@ class GroundingDINOIndependent(GroundingDINO):
             text_token_mask = text_token_mask.unsqueeze(0).expand(B, -1)
             # text_token_mask: [B, C]
 
-        # Create text self-attention masks (all True for sentence-level)
-        # IMPORTANT: Must be [B, C, C] for encoder text_layers which does:
-        #   attn_mask=~text_self_attention_masks.repeat(text_num_heads, 1, 1)
-        C = memory_text_input.size(1)
-        text_self_attention_masks = torch.ones(
-            B, C, C, dtype=torch.bool, device=memory_text_input.device)  # [B, C, C]
-
-        # Create position_ids for text (sequential)
-        position_ids = torch.arange(
-            C, device=memory_text_input.device).unsqueeze(0).expand(B, C)
-
         # Forward through encoder
-        # Note: Existing encoder can handle any sequence length!
-        # We just pass [B, C, D] instead of [B, L, D]
+        # Note: text_self_attention_masks=None skips text_layers (text self-attention)
+        # In original GroundingDINO, text self-attention only operates WITHIN each class's
+        # subword tokens (block-diagonal mask), never across classes. Since sentence-level
+        # has only 1 EOT token per class, intra-class self-attention is trivial (identity).
+        # Passing None avoids the incorrect inter-class self-attention that was previously
+        # introduced by using torch.ones(B, C, C).
         memory, memory_text = self.encoder(
             query=feat,
             query_pos=feat_pos,
@@ -136,8 +129,8 @@ class GroundingDINOIndependent(GroundingDINO):
             # Text inputs - sentence level!
             memory_text=memory_text_input,  # [B, C, D]
             text_attention_mask=~text_token_mask if text_token_mask is not None else None,
-            position_ids=position_ids,  # [B, C]
-            text_self_attention_masks=text_self_attention_masks)  # [B, C, C]
+            position_ids=None,  # No positional encoding needed without text self-attention
+            text_self_attention_masks=None)  # Skip text self-attention for sentence-level
 
         encoder_outputs_dict = dict(
             memory=memory,
@@ -477,12 +470,21 @@ class GroundingDINOIndependent(GroundingDINO):
             rescale=rescale,
             batch_data_samples=batch_data_samples)
 
-        # Post-process: add class names to data_sample (NOT result/InstanceData)
-        for data_sample in batch_data_samples:
-            # 將類別名稱存入 metainfo，這樣不會觸發長度檢查，且能被視覺化工具取用
-            data_sample.set_metainfo({'class_names': class_names})
+        # Post-process: map label indices to custom class names
+        for data_sample, pred_instances in zip(
+                batch_data_samples, results_list):
+            if len(pred_instances) > 0:
+                label_names = []
+                for label in pred_instances.labels:
+                    if label >= len(class_names):
+                        label_names.append('unknown')
+                    else:
+                        label_names.append(class_names[label])
+                pred_instances.label_names = label_names
+            data_sample.pred_instances = pred_instances
 
-        batch_data_samples = self.add_pred_to_datasample(
-            batch_data_samples, results_list)
+        # Update dataset_meta so visualizer uses custom class names
+        if hasattr(self, 'dataset_meta'):
+            self.dataset_meta['classes'] = class_names
 
         return batch_data_samples

@@ -192,40 +192,56 @@ default_hooks = dict(
     )
 )
 
-# Weights & Biases logging configuration
-vis_backends = [
-    dict(type='LocalVisBackend'),
-    dict(
-        type='WandbVisBackend',
-        init_kwargs=dict(
-            project='groundingclip',
-            name='swin-t_clip-base_scratch_30ep_obj365v1_FreezeCLIP_365cls_4xH200_valcoco',
-            config=dict(
-                architecture='GroundingCLIP',
-                backbone='swin-tiny',
-                language_model='clip-base-patch32',
-                text_encoder_dim=512,
-                processing='sentence-level-independent',
-                pretrained_backbone=True,
-                pretrained_grounding_dino=False,
-                training_mode='scratch-freeze-clip',
-                dataset='objects365v1',
-                num_classes=365,
-                batch_size=4,
-                max_epochs=30,
-                lr_decay_milestones=[19,26],
-                clip_frozen=True,
-            )
-        )
-    )
-]
+# # Weights & Biases logging configuration
+# vis_backends = [
+#     dict(type='LocalVisBackend'),
+#     dict(
+#         type='WandbVisBackend',
+#         init_kwargs=dict(
+#             project='groundingclip',
+#             name='swin-t_clip-base_scratch_30ep_obj365v1_FreezeCLIP_365cls_4xH200_valcoco',
+#             config=dict(
+#                 architecture='GroundingCLIP',
+#                 backbone='swin-tiny',
+#                 language_model='clip-base-patch32',
+#                 text_encoder_dim=512,
+#                 processing='sentence-level-independent',
+#                 pretrained_backbone=True,
+#                 pretrained_grounding_dino=False,
+#                 training_mode='scratch-freeze-clip',
+#                 dataset='objects365v1',
+#                 num_classes=365,
+#                 batch_size=4,
+#                 max_epochs=30,
+#                 lr_decay_milestones=[19,26],
+#                 clip_frozen=True,
+#             )
+#         )
+#     )
+# ]
 
-visualizer = dict(
-    type='DetLocalVisualizer',
-    vis_backends=vis_backends,
-    name='visualizer')
+# visualizer = dict(
+#     type='DetLocalVisualizer',
+#     vis_backends=vis_backends,
+#     name='visualizer')
 
 # Recommended training command:
 # python tools/train.py configs/groundingCLIP/swin-t_clip-large_scratch_30e_obj365FreezeCLIP.py \
 #     --work-dir work_dirs/groundingclip_obj365_freezeclip \
 #     --amp
+
+
+# Visualization: GT (left) vs Prediction (right) side-by-side
+vis_backends = [dict(type='LocalVisBackend')]
+visualizer = dict(
+    type='DetLocalVisualizer',
+    vis_backends=vis_backends,
+    name='visualizer')
+
+default_hooks = dict(
+    visualization=dict(
+        type='DetVisualizationHook',
+        draw=True,
+        interval=1,
+        score_thr=0.3,  # 低閾值，zero-shot 場景分數偏低
+        test_out_dir='vis_results'))  # 存到 work_dir/timestamp/vis_results/
