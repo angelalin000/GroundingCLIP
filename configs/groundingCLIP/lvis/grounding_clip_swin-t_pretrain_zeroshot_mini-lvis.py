@@ -37,16 +37,16 @@ val_evaluator = dict(
 test_evaluator = val_evaluator
 
 # Visualization: GT (left) vs Prediction (right) side-by-side
-vis_backends = [dict(type='LocalVisBackend')]
-visualizer = dict(
-    type='DetLocalVisualizer',
-    vis_backends=vis_backends,
-    name='visualizer')
+# vis_backends = [dict(type='LocalVisBackend')]
+# visualizer = dict(
+#     type='DetLocalVisualizer',
+#     vis_backends=vis_backends,
+#     name='visualizer')
 
-default_hooks = dict(
-    visualization=dict(
-        type='DetVisualizationHook',
-        draw=True,
-        interval=1,
-        score_thr=0.3,  # 低閾值，zero-shot 場景分數偏低
-        test_out_dir='vis_results'))  # 存到 work_dir/timestamp/vis_results/
+# default_hooks = dict(
+#     visualization=dict(
+#         type='DetVisualizationHook',
+#         draw=True,
+#         interval=1,
+#         score_thr=0.3,  # 低閾值，zero-shot 場景分數偏低
+#         test_out_dir='vis_results'))  # 存到 work_dir/timestamp/vis_results/

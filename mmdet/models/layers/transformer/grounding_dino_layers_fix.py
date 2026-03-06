@@ -63,7 +63,7 @@ def patched_grounding_dino_encoder_forward(
                 attention_mask_v=key_padding_mask,
                 attention_mask_l=text_attention_mask,
             )
-        if self.text_layers:
+        if self.text_layers and text_self_attention_masks is not None:
             text_num_heads = self.text_layers[
                 layer_id].self_attn_cfg.num_heads
 
@@ -79,13 +79,13 @@ def patched_grounding_dino_encoder_forward(
             # 2. Properly format the 3D mask
             
             # Check if text_self_attention_masks is 3D [B, C, C] or 2D [B, C]
-            if text_self_attention_masks is not None and text_self_attention_masks.dim() == 3:
+            if text_self_attention_masks.dim() == 3:
                 # Proper 3D mask: expand to [B*num_heads, C, C]
                 B, C, _ = text_self_attention_masks.shape
                 attn_mask = (~text_self_attention_masks).unsqueeze(1).expand(
                     B, text_num_heads, C, C).reshape(B * text_num_heads, C, C)
                 key_pad_mask = None
-            elif text_self_attention_masks is not None and text_self_attention_masks.dim() == 2:
+            elif text_self_attention_masks.dim() == 2:
                 # Legacy 2D mask [B, C]: use as key_padding_mask
                 attn_mask = None
                 key_pad_mask = ~text_self_attention_masks.bool()
