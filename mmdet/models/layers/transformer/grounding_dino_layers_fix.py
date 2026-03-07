@@ -39,7 +39,7 @@ def patched_grounding_dino_encoder_forward(
         spatial_shapes, valid_ratios, device=query.device)
 
     if self.text_layers:
-        # generate pos_text
+        # text_layers removed for sentence-level: kept for original GroundingDINO compat
         bs, n_text, _ = memory_text.shape
         if pos_text is None and position_ids is None:
             pos_text = (
@@ -63,43 +63,7 @@ def patched_grounding_dino_encoder_forward(
                 attention_mask_v=key_padding_mask,
                 attention_mask_l=text_attention_mask,
             )
-        if self.text_layers and text_self_attention_masks is not None:
-            text_num_heads = self.text_layers[
-                layer_id].self_attn_cfg.num_heads
-
-            # FIX: Properly handle text_self_attention_masks which should be [B, C, C]
-            # For sentence-level processing, we now have proper 3D mask from grounding_dino_independent.py
-            #
-            # PyTorch 2.x MultiheadAttention expects:
-            #   - attn_mask: [L, L] or [B*num_heads, L, L]
-            #   - key_padding_mask: [B, L]
-            #
-            # For sentence-level, all tokens are valid, so we can either:
-            # 1. Pass None for both masks (all tokens attend to all)
-            # 2. Properly format the 3D mask
-            
-            # Check if text_self_attention_masks is 3D [B, C, C] or 2D [B, C]
-            if text_self_attention_masks.dim() == 3:
-                # Proper 3D mask: expand to [B*num_heads, C, C]
-                B, C, _ = text_self_attention_masks.shape
-                attn_mask = (~text_self_attention_masks).unsqueeze(1).expand(
-                    B, text_num_heads, C, C).reshape(B * text_num_heads, C, C)
-                key_pad_mask = None
-            elif text_self_attention_masks.dim() == 2:
-                # Legacy 2D mask [B, C]: use as key_padding_mask
-                attn_mask = None
-                key_pad_mask = ~text_self_attention_masks.bool()
-            else:
-                # No mask: all attend to all
-                attn_mask = None
-                key_pad_mask = None
-            
-            memory_text = self.text_layers[layer_id](
-                query=memory_text,
-                query_pos=(pos_text if pos_text is not None else None),
-                attn_mask=attn_mask,
-                key_padding_mask=key_pad_mask,
-            )
+        # text_layers removed: no text self-attention for sentence-level
         output = layer(
             query=output,
             query_pos=query_pos,

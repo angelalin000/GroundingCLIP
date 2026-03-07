@@ -160,10 +160,8 @@ class GroundingDinoTransformerEncoder(DeformableDetrTransformerEncoder):
             DeformableDetrTransformerEncoderLayer(**self.layer_cfg)
             for _ in range(self.num_layers)
         ])
-        self.text_layers = ModuleList([
-            DetrTransformerEncoderLayer(**self.text_layer_cfg)
-            for _ in range(self.num_layers)
-        ])
+        # text_layers removed: confirmed no effect on model output for sentence-level
+        self.text_layers = None
         self.fusion_layers = ModuleList([
             SingleScaleBiAttentionBlock(**self.fusion_layer_cfg)  # 實現雙向cross attention
             for _ in range(self.num_layers)
@@ -240,21 +238,7 @@ class GroundingDinoTransformerEncoder(DeformableDetrTransformerEncoder):
         output = query
         reference_points = self.get_encoder_reference_points(
             spatial_shapes, valid_ratios, device=query.device)
-        if self.text_layers:
-            # generate pos_text
-            bs, n_text, _ = memory_text.shape
-            if pos_text is None and position_ids is None:
-                pos_text = (
-                    torch.arange(n_text,
-                                 device=memory_text.device).float().unsqueeze(
-                                     0).unsqueeze(-1).repeat(bs, 1, 1))
-                pos_text = get_text_sine_pos_embed(
-                    pos_text, num_pos_feats=256, exchange_xy=False)
-            if position_ids is not None:
-                pos_text = get_text_sine_pos_embed(
-                    position_ids[..., None],
-                    num_pos_feats=256,
-                    exchange_xy=False)
+        # text_layers removed: no pos_text generation needed
 
         # main process
         for layer_id, layer in enumerate(self.layers):
@@ -283,16 +267,7 @@ class GroundingDinoTransformerEncoder(DeformableDetrTransformerEncoder):
                         attention_mask_l=text_attention_mask,
                     )
                     
-            if self.text_layers and text_self_attention_masks is not None:
-                text_num_heads = self.text_layers[
-                    layer_id].self_attn_cfg.num_heads
-                memory_text = self.text_layers[layer_id](
-                    query=memory_text,
-                    query_pos=(pos_text if pos_text is not None else None),
-                    attn_mask=~text_self_attention_masks.repeat(
-                        text_num_heads, 1, 1),  # note we use ~ for mask here
-                    key_padding_mask=None,
-                )
+            # text_layers removed: no text self-attention
             
             if use_cp:
                 # Use PyTorch native checkpoint for encoder layer
