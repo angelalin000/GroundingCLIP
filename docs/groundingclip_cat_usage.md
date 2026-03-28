@@ -20,8 +20,8 @@
 - 可以使用 `conda`
 - repo 已經 clone 到本機
 
-如果你的目標硬體是 H200，最簡單的做法是直接使用 repo 內的
-`setup_ngc_mmcv.sh`。
+如果要在 Docker 中使用，可以直接使用 repo 內的
+`setup_ngc_mmcv.sh` 進行環境安裝。
 
 ## 2. 建立環境
 

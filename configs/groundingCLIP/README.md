@@ -10,7 +10,7 @@
 
 ## 1. 環境準備
 
-推薦使用 `setup_ngc_mmcv.sh` 建立 H200 / CUDA 12.4 環境。
+如果要在 Docker 中使用，建議直接使用 `setup_ngc_mmcv.sh` 建立環境。
 
 在 repo 根目錄執行：
 
