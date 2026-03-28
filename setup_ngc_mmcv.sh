@@ -7,6 +7,8 @@
 
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
 echo "=== MMDetection 環境安裝 (MMCV Source Build for H200) ==="
 echo "Target: PyTorch 2.4.1 + mmcv==2.1.0 (Source)"
 echo "Architecture: 7.0 7.5 8.0 8.6 8.9 9.0+PTX (包含 H200)"
@@ -51,7 +53,7 @@ export CUDA_HOME=/usr/local/cuda
 export PATH=$CUDA_HOME/bin:$CONDA_PREFIX/bin:$PATH
 export LD_LIBRARY_PATH=$CUDA_HOME/lib64:$CONDA_PREFIX/lib:$LD_LIBRARY_PATH
 export FORCE_CUDA=1
-# 重點：包含 9.0 (H200 Hopper) 
+# 重點：包含 9.0 (H200 Hopper)
 export TORCH_CUDA_ARCH_LIST="7.0 7.5 8.0 8.6 8.9 9.0+PTX"
 
 # 驗證 NVCC
@@ -93,7 +95,7 @@ if [ -d "/tmp/mmcv_user" ]; then rm -rf /tmp/mmcv_user; fi
 git clone -b v2.1.0 --depth 1 https://github.com/open-mmlab/mmcv.git /tmp/mmcv_user
 cd /tmp/mmcv_user
 MMCV_WITH_OPS=1 FORCE_CUDA=1 pip install -e . --no-build-isolation -v
-cd ~/mmdetection
+cd "$SCRIPT_DIR"
 
 # -----------------------------------------------------------------------------
 # 6. 安裝專案依賴
@@ -127,7 +129,7 @@ python -c "import nltk; nltk.download('punkt'); nltk.download('punkt_tab'); nltk
 # 7. 安裝 mmdetection
 # -----------------------------------------------------------------------------
 echo "[7/7] 安裝 mmdetection..."
-cd ~/mmdetection
+cd "$SCRIPT_DIR"
 pip install -e . --no-deps --no-build-isolation
 
 # -----------------------------------------------------------------------------
@@ -164,8 +166,8 @@ echo ""
 echo "=== 安裝完成 ==="
 echo ""
 echo "使用方式:"
-echo "  docker run --gpus all -it --rm --shm-size=16g \\"
-echo "    -v \$(pwd):/workspace -w /workspace \\"
+echo "  docker run --gpus all -it --rm --shm-size=16g \\" 
+echo "    -v \$(pwd):/workspace -w /workspace \\" 
 echo "    nvcr.io/nvidia/cuda:12.4.1-devel-ubuntu22.04 bash setup_ngc_mmcv.sh"
 echo ""
 echo "進入環境後執行:"
