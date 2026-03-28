@@ -36,6 +36,10 @@ conda env create -f openmmlab.yml
 conda activate openmmlab
 ```
 
+如果你在建立 `openmmlab.yml` 環境後遇到 `mmcv` 與顯卡 / CUDA 編譯環境
+不相容的問題，建議改成手動安裝對應的 `mmcv` 版本。可參考 MMCV 官方文件：
+<https://mmcv.readthedocs.io/en/latest/get_started/build.html>
+
 ## 2. 準備 cat dataset
 
 `cat dataset` 的準備方式沿用

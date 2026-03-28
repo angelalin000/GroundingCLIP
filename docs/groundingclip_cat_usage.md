@@ -54,6 +54,17 @@ conda activate openmmlab
 `openmmlab.yml` 已經包含這個專案常用的主要相依套件，會比手動安裝
 更穩定。
 
+如果你在建立 `openmmlab.yml` 環境後遇到 `mmcv` 與顯卡 / CUDA 編譯環境
+不相容的問題，建議改成手動安裝對應的 `mmcv` 版本。可參考 MMCV 官方文件：
+<https://mmcv.readthedocs.io/en/latest/get_started/build.html>
+
+依照官方文件，手動安裝前請先確認：
+
+- PyTorch 已能正常 import
+- `nvcc --version` 可正常輸出
+- `gcc --version` 符合需求
+- 必要時設定 `CUDA_HOME` 與 `TORCH_CUDA_ARCH_LIST`
+
 ## 3. 準備資料集
 
 如果你是第一次嘗試 GroundingCLIP，建議先用 cat dataset。
