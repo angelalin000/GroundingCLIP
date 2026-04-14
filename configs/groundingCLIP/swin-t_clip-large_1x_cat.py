@@ -1,4 +1,3 @@
-# GroundingCLIP with CLIP-large Configuration for Cat Dataset
 # ===========================================================================
 # Finetuning on data/cat/ dataset using GroundingCLIP architecture
 # - CLIP-large text encoder (768-dim, frozen)

@@ -18,6 +18,7 @@ from mmdet.utils import InstanceList, reduce_mean
 from ..layers import inverse_sigmoid
 from .atss_vlfusion_head import convert_grounding_to_cls_scores
 from .dino_head import DINOHead
+import torch.nn.functional as F
 
 
 class ContrastiveEmbed(nn.Module):
@@ -71,6 +72,12 @@ class ContrastiveEmbed(nn.Module):
         Returns:
             Tensor: Classification score.
         """
+
+        # === 插入這兩行 (核心修正) ===
+        visual_feat = F.normalize(visual_feat, p=2, dim=-1)
+        text_feat = F.normalize(text_feat, p=2, dim=-1)
+        # ==========================
+
         res = visual_feat @ text_feat.transpose(-1, -2)
         if isinstance(self.log_scale, nn.Parameter):
             res = res * self.log_scale.exp()
@@ -79,12 +86,23 @@ class ContrastiveEmbed(nn.Module):
             res = res / math.sqrt(visual_feat.shape[-1])
         if self.bias is not None:
             res = res + self.bias
-        res.masked_fill_(~text_token_mask[:, None, :], float('-inf'))
+        # res.masked_fill_(~text_token_mask[:, None, :], float('-inf'))
+
+        # new_res = torch.full((*res.shape[:-1], self.max_text_len),
+        #                      float('-inf'),
+        #                      device=res.device)
+        # new_res[..., :res.shape[-1]] = res
+
+        
+        # === 修改這部分：不要用 float('-inf') ===
+        mask_value = -100.0 
+        res.masked_fill_(~text_token_mask[:, None, :], mask_value)
 
         new_res = torch.full((*res.shape[:-1], self.max_text_len),
-                             float('-inf'),
-                             device=res.device)
+                            mask_value, # 這裡也改成 -100
+                            device=res.device)
         new_res[..., :res.shape[-1]] = res
+        # =====================================
 
         return new_res
 
